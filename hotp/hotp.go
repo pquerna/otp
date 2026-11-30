@@ -149,6 +149,9 @@ func GenerateCodeCustom(secret string, counter uint64, opts ValidateOpts) (passc
 func ValidateCustom(passcode string, counter uint64, secret string, opts ValidateOpts) (bool, error) {
 	passcode = strings.TrimSpace(passcode)
 
+	if opts.Digits == 0 {
+		opts.Digits = otp.DigitsSix
+	}
 	if len(passcode) != opts.Digits.Length() {
 		return false, otp.ErrValidateInputInvalidLength
 	}
