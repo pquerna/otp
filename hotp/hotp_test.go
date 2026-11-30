@@ -133,6 +133,12 @@ func TestValidatePadding(t *testing.T) {
 	require.Equal(t, true, valid, "Valid should be true.")
 }
 
+func TestValidateCustomDefaultDigits(t *testing.T) {
+	valid, err := ValidateCustom("755224", 0, secSha1, ValidateOpts{})
+	require.NoError(t, err, "Expected no error.")
+	require.Equal(t, true, valid, "Digits should default to six.")
+}
+
 func TestValidateLowerCaseSecret(t *testing.T) {
 	valid, err := ValidateCustom("831097", 0, "jbswy3dpehpk3px",
 		ValidateOpts{
