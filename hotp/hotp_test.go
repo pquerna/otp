@@ -143,6 +143,36 @@ func TestValidateLowerCaseSecret(t *testing.T) {
 	require.Equal(t, true, valid, "Valid should be true.")
 }
 
+func TestGenerateCodeCustomInvalidDigits(t *testing.T) {
+	for _, digits := range []otp.Digits{-1, 11, 1000000000} {
+		_, err := GenerateCodeCustom("JBSWY3DPEHPK3PXP", 0,
+			ValidateOpts{
+				Digits:    digits,
+				Algorithm: otp.AlgorithmSHA1,
+			})
+		require.Equal(t, otp.ErrValidateDigitsInvalid, err, "Expected invalid digits error.")
+	}
+
+	k, err := otp.NewKeyFromURL(
+		"otpauth://totp/example?secret=JBSWY3DPEHPK3PXP&digits=18446744073709551615",
+	)
+	require.NoError(t, err)
+	_, err = GenerateCodeCustom(k.Secret(), 0,
+		ValidateOpts{
+			Digits:    k.Digits(),
+			Algorithm: otp.AlgorithmSHA1,
+		})
+	require.Equal(t, otp.ErrValidateDigitsInvalid, err, "Expected invalid digits error.")
+
+	code, err := GenerateCodeCustom("JBSWY3DPEHPK3PXP", 0,
+		ValidateOpts{
+			Digits:    10,
+			Algorithm: otp.AlgorithmSHA1,
+		})
+	require.NoError(t, err, "10 digits should be supported.")
+	require.Len(t, code, 10)
+}
+
 func TestGenerate(t *testing.T) {
 	k, err := Generate(GenerateOpts{
 		Issuer:      "SnakeOil",

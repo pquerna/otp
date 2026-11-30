@@ -40,6 +40,9 @@ var ErrValidateSecretInvalidBase32 = errors.New("Decoding of secret as base32 fa
 // The user provided passcode length was not expected.
 var ErrValidateInputInvalidLength = errors.New("Input length unexpected")
 
+// The user provided number of digits is outside the supported range.
+var ErrValidateDigitsInvalid = errors.New("Digits must be between 1 and 10")
+
 // When generating a Key, the Issuer must be set.
 var ErrGenerateMissingIssuer = errors.New("Issuer must be set")
 
