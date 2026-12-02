@@ -64,6 +64,12 @@ func NewKeyFromURL(orig string) (*Key, error) {
 	if err != nil {
 		return nil, err
 	}
+	if ps := u.Query().Get("period"); ps != "" {
+		pv, perr := strconv.ParseUint(ps, 10, 64)
+		if perr != nil || pv == 0 {
+			return nil, fmt.Errorf("invalid period parameter: %q", ps)
+		}
+	}
 
 	return &Key{
 		orig: s,
@@ -108,26 +114,31 @@ func (k *Key) Issuer() string {
 		return issuer
 	}
 
-	p := strings.TrimPrefix(k.url.Path, "/")
-	i := strings.Index(p, ":")
-
+	rawPath := strings.TrimPrefix(k.url.EscapedPath(), "/")
+	i := strings.Index(rawPath, ":")
 	if i == -1 {
 		return ""
 	}
-
-	return p[:i]
+	if unesc, err := url.PathUnescape(rawPath[:i]); err == nil {
+		return unesc
+	}
+	return rawPath[:i]
 }
 
 // AccountName returns the name of the user's account.
 func (k *Key) AccountName() string {
-	p := strings.TrimPrefix(k.url.Path, "/")
-	i := strings.Index(p, ":")
-
+	rawPath := strings.TrimPrefix(k.url.EscapedPath(), "/")
+	i := strings.Index(rawPath, ":")
 	if i == -1 {
-		return p
+		if unesc, err := url.PathUnescape(rawPath); err == nil {
+			return unesc
+		}
+		return rawPath
 	}
-
-	return p[i+1:]
+	if unesc, err := url.PathUnescape(rawPath[i+1:]); err == nil {
+		return unesc
+	}
+	return rawPath[i+1:]
 }
 
 // Secret returns the opaque secret for this Key.
