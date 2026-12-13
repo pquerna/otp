@@ -34,6 +34,7 @@ import (
 // Validate a TOTP using the current time.
 // A shortcut for ValidateCustom, Validate uses a configuration
 // that is compatible with Google-Authenticator and most clients.
+// It sets Skew to 1. To specify a different value, use ValidateCustom.
 func Validate(passcode string, secret string) bool {
 	rv, _ := ValidateCustom(
 		passcode,
@@ -65,9 +66,9 @@ func GenerateCode(secret string, t time.Time) (string, error) {
 type ValidateOpts struct {
 	// Number of seconds a TOTP hash is valid for. Defaults to 30 seconds.
 	Period uint
-	// Periods before or after the current time to allow.  Value of 1 allows up to Period
-	// of either side of the specified time.  Defaults to 0 allowed skews.  Values greater
-	// than 1 are likely sketchy.
+	// Skew is the number of periods to allow on each side of the current
+	// period. The zero value allows only the current period. Validate sets
+	// this field to 1, allowing the previous and next periods as well.
 	Skew uint
 	// Digits as part of the input. Defaults to 6.
 	Digits otp.Digits
