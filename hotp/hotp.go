@@ -107,7 +107,16 @@ func GenerateCodeCustom(secret string, counter uint64, opts ValidateOpts) (passc
 
 	// "Dynamic truncation" in RFC 4226
 	// http://tools.ietf.org/html/rfc4226#section-5.4
+	//
+	// RFC 4226 mandates HMAC-SHA1 (20 bytes), for which a 4-bit offset
+	// (0-15) plus the 4 bytes it selects always fits. This library also
+	// accepts other hash algorithms via opts.Algorithm; HMAC-MD5 is only
+	// 16 bytes, so the same offset can select 4 bytes past the end of
+	// the digest. Clamp the offset to what the digest actually has.
 	offset := sum[len(sum)-1] & 0xf
+	if int(offset)+4 > len(sum) {
+		offset = byte(len(sum) - 4)
+	}
 	value := int64(((int(sum[offset]) & 0x7f) << 24) |
 		((int(sum[offset+1] & 0xff)) << 16) |
 		((int(sum[offset+2] & 0xff)) << 8) |
