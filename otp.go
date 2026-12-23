@@ -149,11 +149,18 @@ func (k *Key) Period() uint64 {
 	return 30
 }
 
+// maxDigits bounds the "digits" URI parameter. Real passcodes are 6-8
+// digits (occasionally a little more); a value outside a small sane range
+// either overflows the platform int when reinterpreted as Digits (for
+// u >= 1<<63) or makes the passcode generators do a wildly disproportionate
+// amount of work for one parameter pulled straight from a URL.
+const maxDigits = 16
+
 // Digits returns a tiny int representing the number of OTP digits.
 func (k *Key) Digits() Digits {
 	q := k.url.Query()
 
-	if u, err := strconv.ParseUint(q.Get("digits"), 10, 64); err == nil {
+	if u, err := strconv.ParseUint(q.Get("digits"), 10, 64); err == nil && u > 0 && u <= maxDigits {
 		return Digits(u)
 	}
 

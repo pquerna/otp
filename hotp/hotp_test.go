@@ -91,6 +91,22 @@ func TestGenerateCodeCustom(t *testing.T){
 	require.NoError(t, err, "Expected no error.")
 }
 
+// AlgorithmMD5's digest is shorter than the SHA1 digest that RFC 4226's
+// dynamic truncation offset (0-15) assumes always fits; for about 3 in 16
+// counters the unclamped offset read 4 bytes past the end of the digest.
+// Loop enough counters to exercise all 16 possible offsets and confirm
+// none of them panic.
+func TestGenerateCodeCustomMD5DoesNotPanic(t *testing.T) {
+	secret := base32.StdEncoding.EncodeToString([]byte("12345678901234567890"))
+	for counter := uint64(0); counter < 64; counter++ {
+		code, err := GenerateCodeCustom(secret, counter, ValidateOpts{
+			Algorithm: otp.AlgorithmMD5,
+		})
+		require.NoError(t, err, "counter=%d", counter)
+		require.Equal(t, 6, len(code), "counter=%d", counter)
+	}
+}
+
 func TestValidateInvalid(t *testing.T) {
 	secSha1 := base32.StdEncoding.EncodeToString([]byte("12345678901234567890"))
 

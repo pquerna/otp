@@ -34,6 +34,23 @@ func TestKeyAllThere(t *testing.T) {
 	require.Equal(t, DigitsEight, k.Digits())
 }
 
+// A "digits" URL parameter that is absurdly large (including values that
+// overflow the platform int when converted to Digits, i.e. >= 2^63) must
+// fall back to the default instead of being passed through to callers,
+// since it is otherwise used directly as a passcode length.
+func TestKeyDigitsRejectsOutOfRangeValues(t *testing.T) {
+	cases := []string{
+		"18446744073709551615", // 2^64-1, wraps negative as int64
+		"9223372036854775807",  // 2^63-1, wraps negative as Digits(int)
+		"100000",
+	}
+	for _, digits := range cases {
+		k, err := NewKeyFromURL(`otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&digits=` + digits)
+		require.NoError(t, err, "failed to parse url")
+		require.Equal(t, DigitsSix, k.Digits(), "digits=%s should fall back to the default", digits)
+	}
+}
+
 func TestKeyIssuerOnlyInPath(t *testing.T) {
 	k, err := NewKeyFromURL(`otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP`)
 	require.NoError(t, err, "failed to parse url")
