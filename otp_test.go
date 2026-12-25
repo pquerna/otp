@@ -18,6 +18,7 @@
 package otp
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -54,4 +55,51 @@ func TestKeyWithNewLine(t *testing.T) {
 	require.NoError(t, err)
 	sec := w.Secret()
 	require.Equal(t, "JBSWY3DPEHPK3PXP", sec)
+}
+
+func TestKeyCounter(t *testing.T) {
+	tests := []struct {
+		name string
+		url  string
+		want uint64
+	}{
+		{
+			name: "explicit counter",
+			url:  `otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&counter=42`,
+			want: 42,
+		},
+		{
+			name: "zero counter",
+			url:  `otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&counter=0`,
+			want: 0,
+		},
+		{
+			name: "max uint64 counter",
+			url:  `otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&counter=18446744073709551615`,
+			want: math.MaxUint64,
+		},
+		{
+			name: "missing counter defaults to zero",
+			url:  `otpauth://totp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP`,
+			want: 0,
+		},
+		{
+			name: "invalid negative counter defaults to zero",
+			url:  `otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&counter=-1`,
+			want: 0,
+		},
+		{
+			name: "non-numeric counter defaults to zero",
+			url:  `otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&counter=abc`,
+			want: 0,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			k, err := NewKeyFromURL(tc.url)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, k.Counter())
+		})
+	}
 }

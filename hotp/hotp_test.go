@@ -23,6 +23,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"encoding/base32"
+	"math"
+	"net/url"
 	"testing"
 )
 
@@ -199,4 +201,53 @@ func TestGenerate(t *testing.T) {
 	sec, err := b32NoPadding.DecodeString(k.Secret())
 	require.NoError(t, err, "Secret was not valid base32")
 	require.Equal(t, sec, []byte("helloworld"), "Specified Secret was not kept")
+}
+
+func TestGenerateCounter(t *testing.T) {
+	t.Run("default counter", func(t *testing.T) {
+		k, err := Generate(GenerateOpts{
+			Issuer:      "SnakeOil",
+			AccountName: "alice@example.com",
+		})
+		require.NoError(t, err)
+
+		u, err := url.Parse(k.URL())
+		require.NoError(t, err)
+		vals, ok := u.Query()["counter"]
+		require.True(t, ok, "HOTP URL must include required counter parameter")
+		require.Equal(t, []string{"0"}, vals)
+		require.Equal(t, uint64(0), k.Counter())
+
+		code, err := GenerateCode(k.Secret(), k.Counter())
+		require.NoError(t, err)
+		require.True(t, Validate(code, k.Counter(), k.Secret()))
+	})
+
+	t.Run("custom counter", func(t *testing.T) {
+		for _, tc := range []struct {
+			counter uint64
+			want    string
+		}{
+			{counter: 42, want: "42"},
+			{counter: math.MaxUint64, want: "18446744073709551615"},
+		} {
+			k, err := Generate(GenerateOpts{
+				Issuer:      "SnakeOil",
+				AccountName: "alice@example.com",
+				Counter:     tc.counter,
+			})
+			require.NoError(t, err)
+
+			u, err := url.Parse(k.URL())
+			require.NoError(t, err)
+			vals, ok := u.Query()["counter"]
+			require.True(t, ok, "HOTP URL must include required counter parameter")
+			require.Equal(t, []string{tc.want}, vals)
+			require.Equal(t, tc.counter, k.Counter())
+
+			code, err := GenerateCode(k.Secret(), k.Counter())
+			require.NoError(t, err)
+			require.True(t, Validate(code, k.Counter(), k.Secret()))
+		}
+	})
 }
