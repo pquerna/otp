@@ -149,6 +149,17 @@ func (k *Key) Period() uint64 {
 	return 30
 }
 
+// Counter returns the initial counter value for an HOTP key.
+func (k *Key) Counter() uint64 {
+	q := k.url.Query()
+
+	if u, err := strconv.ParseUint(q.Get("counter"), 10, 64); err == nil {
+		return u
+	}
+
+	return 0
+}
+
 // Digits returns a tiny int representing the number of OTP digits.
 func (k *Key) Digits() Digits {
 	q := k.url.Query()

@@ -30,6 +30,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -181,6 +182,8 @@ type GenerateOpts struct {
 	Algorithm otp.Algorithm
 	// Reader to use for generating HOTP Key.
 	Rand io.Reader
+	// Initial counter value. Defaults to 0.
+	Counter uint64
 }
 
 var b32NoPadding = base32.StdEncoding.WithPadding(base32.NoPadding)
@@ -208,7 +211,7 @@ func Generate(opts GenerateOpts) (*otp.Key, error) {
 		opts.Rand = rand.Reader
 	}
 
-	// otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example
+	// otpauth://hotp/Example:alice@google.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&counter=0
 
 	v := url.Values{}
 	if len(opts.Secret) != 0 {
@@ -223,6 +226,7 @@ func Generate(opts GenerateOpts) (*otp.Key, error) {
 	}
 
 	v.Set("issuer", opts.Issuer)
+	v.Set("counter", strconv.FormatUint(opts.Counter, 10))
 	v.Set("algorithm", opts.Algorithm.String())
 	v.Set("digits", opts.Digits.String())
 
